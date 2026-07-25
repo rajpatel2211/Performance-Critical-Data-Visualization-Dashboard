@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Performance · Data Dashboard</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* ---------- RESET & BASE ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            display: flex;
+            justify-content: center;
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .dashboard {
+            max-width: 1440px;
+            width: 100%;
+        }
+
+        /* ---------- HEADER ---------- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header h1 {
+            font-weight: 600;
+            font-size: 1.9rem;
+            color: #0b1e33;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .header h1 i {
+            color: #2563eb;
+            font-size: 2rem;
+        }
+
+        .status-badge {
+            background: #dbeafe;
+            color: #1e4b8a;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+        }
+
+        .status-badge i {
+            color: #16a34a;
+            font-size: 0.8rem;
+        }
+
+        .pulse {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #22c55e;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse-anim 1.5s infinite;
+        }
+
+        @keyframes pulse-anim {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .perf-badge {
+            background: #e6f0ff;
+            padding: 0.2rem 0.7rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        /* ---------- KPI CARDS ---------- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 20px;
+            padding: 1.25rem 1.5rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02), 0 2px 6px rgba(0, 20, 50, 0.03);
+            border: 1px solid rgba(226, 232, 240, 0.7);
+            transition: 0.15s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .kpi-card:hover {
+            border-color: #b9d0f0;
+            box-shadow: 0 12px 24px -8px rgba(0, 40, 100, 0.08);
+        }
+
+        .kpi-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #64748b;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: #0b1e33;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            display: flex;
+            align-items: baseline;
+            gap: 0.4rem;
+        }
+
+        .kpi-sub {
+            font-size: 0.9rem;
+            font-weight: 400;
+            color: #64748b;
+            margin-left: 0.25rem;
+        }
+
+        .kpi-trend {
+            margin-top: 0.4rem;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .trend-up {
+            color: #16a34a;
+        }
+        .trend-down {
+            color: #dc2626;
+        }
+
+        /* ---------- CHART GRID ---------- */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 24px;
+            padding: 1.5rem 1.5rem 0.8rem 1.5rem;
+            border: 1px solid rgba(226, 232, 240, 0.7);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02);
+            transition: 0.15s ease;
+        }
+
+        .chart-card:hover {
+            border-color: #d4e2f5;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .chart-header h3 {
+            font-weight: 500;
+            font-size: 1.1rem;
+            color: #1e293b;
+        }
+
+        .chart-header i {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 200px;
+        }
+
+        .chart-container.tall {
+            height: 160px;
+        }
+
+        /* ---------- TABLE SECTION ---------- */
+        .table-section {
+            background: white;
+            border-radius: 24px;
+            padding: 1.5rem 1.5rem 1.2rem;
+            border: 1px solid rgba(226, 232, 240, 0.7);
+            margin-top: 0.25rem;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .table-header h3 {
+            font-weight: 500;
+            color: #1e293b;
+        }
+
+        .table-header span {
+            background: #f1f5f9;
+            padding: 0.25rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #334155;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 0.7rem 0.3rem 0.5rem 0;
+            font-weight: 500;
+            color: #64748b;
+            border-bottom: 1px solid #e9edf3;
+        }
+
+        .data-table td {
+            padding: 0.6rem 0.3rem 0.6rem 0;
+            border-bottom: 1px solid #f0f3f8;
+            color: #1e293b;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 10px;
+            margin-right: 0.4rem;
+        }
+
+        .dot-success {
+            background: #22c55e;
+        }
+        .dot-warning {
+            background: #eab308;
+        }
+        .dot-danger {
+            background: #ef4444;
+        }
+
+        .value-up {
+            color: #16a34a;
+            font-weight: 500;
+        }
+        .value-down {
+            color: #dc2626;
+            font-weight: 500;
+        }
+
+        /* ---------- FOOTER ---------- */
+        .footer {
+            margin-top: 1.2rem;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 1rem;
+        }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 800px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+                gap: 1.2rem;
+            }
+            .header h1 {
+                font-size: 1.6rem;
+            }
+            .kpi-value {
+                font-size: 1.8rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 0.8rem;
+            }
+            .kpi-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+
+        <!-- ====== HEADER ====== -->
+        <div class="header">
+            <h1><i class="fas fa-chart-line"></i> VizStream · Live</h1>
+            <div class="status-badge">
+                <span class="pulse"></span> 12.4k events/sec ·
+                <i class="fas fa-bolt" style="color: #2563eb;"></i> low latency
+                <span class="perf-badge" style="margin-left: 0.6rem;">
+                    <i class="fas fa-tachometer-alt"></i> 60 fps
+                </span>
+            </div>
+        </div>
+
+        <!-- ====== KPI ROW ====== -->
+        <div class="kpi-grid" id="kpiContainer">
+            <div class="kpi-card">
+                <div class="kpi-label"><i class="far fa-clock"></i> 实时吞吐量</div>
+                <div class="kpi-value"><span id="kpiThroughput">2.41</span><span class="kpi-sub">M req/s</span></div>
+                <div class="kpi-trend trend-up"><i class="fas fa-arrow-up"></i> +12.3%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label"><i class="far fa-hourglass"></i> P95 延迟</div>
+                <div class="kpi-value"><span id="kpiLatency">18</span><span class="kpi-sub">ms</span></div>
+                <div class="kpi-trend trend-down"><i class="fas fa-arrow-down"></i> -2.1%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label"><i class="fas fa-database"></i> 数据点 / s</div>
+                <div class="kpi-value"><span id="kpiDatapoints">8.7</span><span class="kpi-sub">k</span></div>
+                <div class="kpi-trend trend-up"><i class="fas fa-arrow-up"></i> +4.8%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label"><i class="fas fa-microchip"></i> CPU 使用</div>
+                <div class="kpi-value"><span id="kpiCpu">34</span><span class="kpi-sub">%</span></div>
+                <div class="kpi-trend trend-up"><i class="fas fa-arrow-up"></i> +1.2%</div>
+            </div>
+        </div>
+
+        <!-- ====== CHART GRID ====== -->
+        <div class="chart-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-wave-square" style="color: #2563eb; margin-right: 6px;"></i> 实时吞吐量 (requests/sec)</h3>
+                    <i class="fas fa-ellipsis-h"></i>
+                </div>
+                <div class="chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-memory" style="color: #7c3aed; margin-right: 6px;"></i> 内存池 (MB)</h3>
+                    <i class="fas fa-ellipsis-h"></i>
+                </div>
+                <div class="chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== SECOND ROW: DOUGHNUT + TABLE ====== -->
+        <div class="chart-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3><i class="fas fa-chart-pie" style="color: #d97706; margin-right: 6px;"></i> 错误率分布</h3>
+                    <i class="fas fa-ellipsis-h"></i>
+                </div>
+                <div class="chart-container tall">
+                    <canvas id="doughnutChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card" style="grid-column: span 1; padding: 1rem 1.5rem;">
+                <div class="table-section" style="border: none; padding: 0; margin: 0; box-shadow: none;">
+                    <div class="table-header">
+                        <h3><i class="fas fa-table" style="color: #2563eb; margin-right: 8px;"></i> 最近采样 · 性能指标</h3>
+                        <span><i class="far fa-clock"></i> 实时更新</span>
+                    </div>
+                    <table class="data-table" id="perfTable">
+                        <thead>
+                            <tr>
+                                <th>服务</th>
+                                <th>延迟 (ms)</th>
+                                <th>错误率</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- dynamically populated -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== FOOTER ====== -->
+        <div class="footer">
+            <span><i class="fas fa-sync-alt fa-fw"></i> 流式更新 500ms</span>
+            <span><i class="fas fa-chart-simple"></i> 性能关键 · 渲染 &lt; 16ms</span>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- JAVASCRIPT - FULL DASHBOARD LOGIC                            -->
+    <!-- ============================================================ -->
+    <script>
+        (function() {
+            "use strict";
+
+            // ---------- CONFIG ----------
+            const MAX_DATA_POINTS = 40;
+
+            // ---------- DATA STORE ----------
+            let timeLabels = [];
+            for (let i = 0; i < MAX_DATA_POINTS; i++) {
+                timeLabels.push(i);
+            }
+
+            let throughputData = Array.from({ length: MAX_DATA_POINTS }, () => 1.8 + Math.random() * 1.2);
+            let memoryData = Array.from({ length: MAX_DATA_POINTS }, () => 40 + Math.random() * 30);
+
+            // ---------- SERVICES FOR TABLE ----------
+            const services = ['API Gateway', 'Auth Service', 'Analytics', 'Cache', 'Database'];
+
+            // ---------- INIT CHARTS ----------
+            const ctxLine = document.getElementById('lineChart').getContext('2d');
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            const ctxDoughnut = document.getElementById('doughnutChart').getContext('2d');
+
+            // ----- LINE CHART (Throughput) -----
+            const lineChart = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: timeLabels,
+                    datasets: [{
+                        label: '吞吐量 (M req/s)',
+                        data: throughputData,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.05)',
+                        borderWidth: 2.5,
+                        pointRadius: 0,
+                        tension: 0.2,
+                        fill: true,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.03)' } },
+                        x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } }
+                    },
+                    animation: { duration: 200 }
+                }
+            });
+
+            // ----- BAR CHART (Memory) -----
+            const barChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: timeLabels.slice(-12),
+                    datasets: [{
+                        label: '内存 (MB)',
+                        data: memoryData.slice(-12),
+                        backgroundColor: '#7c3aed',
+                        borderRadius: 4,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.03)' } },
+                        x: { grid: { display: false } }
+                    },
+                    animation: { duration: 200 }
+                }
+            });
+
+            // ----- DOUGHNUT CHART (Error distribution) -----
+            const doughnutChart = new Chart(ctxDoughnut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['4xx 错误', '5xx 错误', '超时', '成功'],
+                    datasets: [{
+                        data: [5, 2, 1, 92],
+                        backgroundColor: ['#f97316', '#dc2626', '#eab308', '#22c55e'],
+                        borderWidth: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 8, padding: 10 } }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // ---------- TABLE RENDER ----------
+            function generateTableRow() {
+                const lat = (15 + Math.random() * 40).toFixed(1);
+                const err = (0.1 + Math.random() * 2.2).toFixed(2);
+                const status = parseFloat(err) < 1.0 ? 'healthy' :
+                    (parseFloat(err) < 2.0 ? 'degraded' : 'critical');
+                return { lat, err, status };
+            }
+
+            function renderTable() {
+                const tbody = document.getElementById('tableBody');
+                let html = '';
+                for (let i = 0; i < services.length; i++) {
+                    const row = generateTableRow();
+                    const dotClass = row.status === 'healthy' ? 'dot-success' :
+                        (row.status === 'degraded' ? 'dot-warning' : 'dot-danger');
+                    const statusLabel = row.status.charAt(0).toUpperCase() + row.status.slice(1);
+                    const errValue = parseFloat(row.err);
+                    const errClass = errValue > 1.5 ? 'value-down' : 'value-up';
+
+                    html += `<tr>
+                        <td><i class="fas fa-server" style="color:#64748b;margin-right:6px;"></i> ${services[i]}</td>
+                        <td>${row.lat}</td>
+                        <td class="${errClass}">${row.err}%</td>
+                        <td><span class="status-dot ${dotClass}"></span>${statusLabel}</td>
+                    </tr>`;
+                }
+                tbody.innerHTML = html;
+            }
+
+            // ---------- KPI UPDATE ----------
+            function updateKPI() {
+                const throughput = (2.0 + Math.random() * 0.9).toFixed(2);
+                const latency = (14 + Math.random() * 12).toFixed(0);
+                const datapoints = (7.5 + Math.random() * 2.8).toFixed(1);
+                const cpu = (28 + Math.random() * 18).toFixed(0);
+
+                document.getElementById('kpiThroughput').innerText = throughput;
+                document.getElementById('kpiLatency').innerText = latency;
+                document.getElementById('kpiDatapoints').innerText = datapoints;
+                document.getElementById('kpiCpu').innerText = cpu;
+            }
+
+            // ---------- CHART UPDATE (shift + push new data) ----------
+            function updateCharts() {
+                // Shift left (remove oldest)
+                throughputData.shift();
+                memoryData.shift();
+
+                // Generate new random values
+                const newThroughput = 1.6 + Math.random() * 1.6;
+                const newMemory = 35 + Math.random() * 35;
+                throughputData.push(newThroughput);
+                memoryData.push(newMemory);
+
+                // Update line chart
+                lineChart.data.datasets[0].data = throughputData;
+                lineChart.update('none');
+
+                // Update bar chart (last 12 points)
+                const barLabels = timeLabels.slice(-12);
+                const barData = memoryData.slice(-12);
+                barChart.data.labels = barLabels;
+                barChart.data.datasets[0].data = barData;
+                barChart.update('none');
+
+                // Update doughnut chart with slight random shift
+                const base = [4, 2, 1, 93];
+                const noise = (Math.random() - 0.5) * 1.5;
+                const newData = [
+                    Math.max(1, base[0] + noise * 0.6),
+                    Math.max(0.5, base[1] + noise * 0.3),
+                    Math.max(0.3, base[2] + noise * 0.2),
+                    Math.max(85, base[3] - noise)
+                ];
+                doughnutChart.data.datasets[0].data = newData;
+                doughnutChart.update('none');
+
+                // Update KPI values
+                updateKPI();
+
+                // Update table (50% chance per tick for variety)
+                if (Math.random() > 0.5) {
+                    renderTable();
+                }
+            }
+
+            // ---------- START LIVE UPDATES ----------
+            // Initial render
+            renderTable();
+            updateKPI();
+
+            // Update every 500ms
+            const updateInterval = setInterval(updateCharts, 500);
+
+            // Cleanup on page unload
+            window.addEventListener('beforeunload', function() {
+                clearInterval(updateInterval);
+            });
+
+            console.log('⚡ Performance dashboard live – 60 fps ready');
+        })();
+    </script>
+
+    <!-- Google Font (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet" />
+</body>
+</html>
