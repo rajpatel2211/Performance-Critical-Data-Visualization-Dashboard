@@ -6,7 +6,6 @@ A real-time performance monitoring dashboard with live data visualization, built
 
 **[View Live Dashboard](https://rajpatel2211.github.io/Performance-Critical-Data-Visualization-Dashboard/)**
 
-> **Note:** If GitHub Pages shows a 404 error, please wait 2-3 minutes for deployment. Alternatively, you can view the `index.html` file directly from the repository.
 
 ---
 
