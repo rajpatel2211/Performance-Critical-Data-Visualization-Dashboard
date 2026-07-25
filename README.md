@@ -4,8 +4,7 @@ A real-time performance monitoring dashboard with live data visualization, built
 
 ## 🚀 Live Demo
 
-**[View Live Dashboard](https://rajptl2211.github.io/ance-Critical-Data-Visualization-Dashboard
-/)**
+**[View Live Dashboard](https://github.com/rajpatel2211/Performance-Critical-Data-Visualization-Dashboard/)**
 
 > **Note:** If GitHub Pages shows a 404 error, please wait 2-3 minutes for deployment. Alternatively, you can view the `index.html` file directly from the repository.
 
